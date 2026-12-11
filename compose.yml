@@ -2,7 +2,7 @@ name: mispisit-vasilev
 
 services:
   app:
-    image: nightfuze/mispisit-lab1:0.0.6
+    image: nightfuze/mispisit-lab1:0.0.7
     restart: unless-stopped
     ports:
       - "${PORT:-8000}:8000"

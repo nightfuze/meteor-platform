@@ -4,6 +4,11 @@ import Settings from '@lucide/astro/icons/settings';
 import Coins from '@lucide/astro/icons/coins';
 import { Button, Input } from '@meteor/ui';
 import NotificationPopover from '@/components/NotificationPopover.astro';
+import { getCurrentUser } from '@/api/auth';
+
+const currentUser = await getCurrentUser();
+const displayName = currentUser?.username ?? 'Гость';
+const initial = displayName.trim().charAt(0).toUpperCase() || 'Г';
 
 const path = Astro.url.pathname;
 const nav = [
@@ -57,13 +62,13 @@ const activeHref = nav
       0
     </span>
     <NotificationPopover />
-    <span class="icon-btn" title="Настройки">
+    <a class="icon-btn" href="/account" title="Личный кабинет" aria-label="Личный кабинет">
       <Settings size={20} stroke-width={2} />
-    </span>
-    <span class="user">
-      <span class="user__avatar">П</span>
-      <span class="user__name">Пользователь</span>
-    </span>
+    </a>
+    <a class="user" href="/account" title="Личный кабинет">
+      <span class="user__avatar">{initial}</span>
+      <span class="user__name">{displayName}</span>
+    </a>
   </div>
 </header>
 
@@ -205,6 +210,7 @@ const activeHref = nav
 
   .icon-btn:hover {
     background: var(--accent);
+    text-decoration: none;
   }
 
   .icon-btn__badge {
@@ -228,7 +234,14 @@ const activeHref = nav
     align-items: center;
     gap: var(--space-2);
     height: var(--control-md);
-    padding: 0 var(--space-2-5) 0 var(--space-1);
+    padding: 0 var(--space-2-5);
+    color: var(--foreground);
+    border-radius: var(--radius-sm);
+  }
+
+  .user:hover {
+    background: var(--accent);
+    text-decoration: none;
   }
 
   .user__avatar {

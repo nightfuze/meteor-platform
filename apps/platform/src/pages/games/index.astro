@@ -60,7 +60,11 @@ const [trending, upAndComing, topPlaying] = await Promise.all([
     trending.length === 0 ? (
       <EmptyState
         title="Игр не найдено"
-        text={`По запросу ${search || genre} в каталоге нет ни одной записи.`}
+        text={search
+          ? `По запросу «${search}» в каталоге нет ни одной записи.`
+          : genre !== 'all'
+            ? `В жанре «${genre}» нет ни одной записи.`
+            : 'Каталог пока пуст. Опубликуйте первую игру.'}
       >
         <Button variant="primary" href="/games">Показать все игры</Button>
       </EmptyState>

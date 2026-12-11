@@ -132,7 +132,8 @@ export const games = {
 
   async getGenres(): Promise<string[]> {
     const list = await genreRepository.getAll();
-    return ["all", ...list.map((g) => g.name)];
+    const names = new Set<string>([...GENRES, ...list.map((genre) => genre.name)]);
+    return ["all", ...names];
   },
 
   async createGame(payload: GamePayload): Promise<CreateGameResult> {
