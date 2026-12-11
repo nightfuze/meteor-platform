@@ -1,6 +1,5 @@
 ---
 import Search from '@lucide/astro/icons/search';
-import Settings from '@lucide/astro/icons/settings';
 import User from '@lucide/astro/icons/user';
 import Plus from '@lucide/astro/icons/plus';
 import LayoutGrid from '@lucide/astro/icons/layout-grid';
@@ -20,7 +19,7 @@ const active = (matches: string | string[]) => {
   );
 };
 
-const menuOpenOn = ['/games/new', '/account', '/settings'];
+const menuOpenOn = ['/games/new', '/account'];
 ---
 
 <Sheet class="mobile-menu-sheet">
@@ -82,12 +81,6 @@ const menuOpenOn = ['/games/new', '/account', '/settings'];
         <a href="/games?search=" class="bottom-sheet__item">
           <Search size={18} stroke-width={2} />
           <span>Поиск игр</span>
-        </a>
-      </SheetClose>
-      <SheetClose asChild>
-        <a href="/settings" class="bottom-sheet__item">
-          <Settings size={18} stroke-width={2} />
-          <span>Настройки</span>
         </a>
       </SheetClose>
       <SheetClose asChild>

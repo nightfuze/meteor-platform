@@ -1,0 +1,223 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHeader from '@/components/PageHeader.astro';
+import GameCard from '@/components/GameCard.astro';
+import EmptyState from '@/components/EmptyState.astro';
+import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@meteor/ui';
+import { getCurrentUser } from '@/api/auth';
+import { favoriteRepository, notificationRepository } from '@meteor/db';
+import type { Game } from '@meteor/types';
+
+const user = await getCurrentUser();
+
+let favoriteGames: Game[] = [];
+let unreadCount = 0;
+
+if (user) {
+  [favoriteGames, unreadCount] = await Promise.all([
+    favoriteRepository.getUserFavoriteGames(user.id).catch(() => []),
+    notificationRepository.countUnread().catch(() => 0),
+  ]);
+}
+
+const roleLabels: Record<string, string> = {
+  player: 'Игрок',
+  developer: 'Разработчик',
+  admin: 'Администратор',
+};
+
+const displayName = user?.username ?? 'Гость';
+const initial = displayName.trim().charAt(0).toUpperCase() || 'Г';
+const role = user ? (roleLabels[user.role] ?? user.role) : '—';
+const registeredAt = user
+  ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(user.createdAt))
+  : '—';
+---
+
+<BaseLayout
+  title="Личный кабинет"
+  description="Профиль пользователя Meteor: данные аккаунта, избранные игры и уведомления."
+>
+  <PageHeader title="Личный кабинет" lead="Данные аккаунта и активность на платформе.">
+    <Button slot="action" variant="secondary" href="/games">Перейти в каталог</Button>
+  </PageHeader>
+
+  {
+    user ? (
+      <div class="account-grid">
+        <Card class="account-card">
+          <CardHeader>
+            <div class="account-head">
+              <span class="account-avatar" aria-hidden="true">{initial}</span>
+              <div class="account-head__text">
+                <CardTitle>{displayName}</CardTitle>
+                <CardDescription>{user.email}</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <dl class="account-facts">
+              <div>
+                <dt>Роль</dt>
+                <dd><Badge variant="secondary">{role}</Badge></dd>
+              </div>
+              <div>
+                <dt>На платформе с</dt>
+                <dd>{registeredAt}</dd>
+              </div>
+              <div>
+                <dt>Избранных игр</dt>
+                <dd>{favoriteGames.length}</dd>
+              </div>
+              <div>
+                <dt>Непрочитанных уведомлений</dt>
+                <dd>{unreadCount}</dd>
+              </div>
+            </dl>
+            <div class="account-actions">
+              <Button variant="secondary" href="/favorites">Избранное</Button>
+              <Button variant="secondary" href="/notifications">Уведомления</Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card class="account-card">
+          <CardHeader>
+            <CardTitle>Публикация игры</CardTitle>
+            <CardDescription>Добавьте свою игру в каталог платформы.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p class="account-text">
+              Заполните форму: название, описание, жанр, количество игроков и длительность сессии.
+              После публикации игра появится в каталоге, а в уведомлениях появится событие.
+            </p>
+            <Button variant="primary" href="/games/new">Опубликовать игру</Button>
+          </CardContent>
+        </Card>
+      </div>
+    ) : (
+      <EmptyState
+        title="Профиль недоступен"
+        text="Не удалось загрузить данные пользователя. Проверьте подключение к базе данных."
+      >
+        <Button variant="primary" href="/">На главную</Button>
+      </EmptyState>
+    )
+  }
+
+  <section class="account-favorites">
+    <div class="account-section-head">
+      <h2>Избранные игры</h2>
+      <Button variant="ghost" href="/favorites">Все избранные</Button>
+    </div>
+    {
+      favoriteGames.length === 0 ? (
+        <EmptyState title="Здесь пока пусто" text="Добавьте игру в избранное, и она появится в этом списке.">
+          <Button variant="primary" href="/games">Перейти в каталог</Button>
+        </EmptyState>
+      ) : (
+        <div class="account-games">
+          {favoriteGames.slice(0, 6).map((game) => <GameCard game={game} withPlayers />)}
+        </div>
+      )
+    }
+  </section>
+</BaseLayout>
+
+<style>
+  .account-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-5);
+  }
+
+  .account-card {
+    height: 100%;
+  }
+
+  .account-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .account-head__text {
+    min-width: 0;
+  }
+
+  .account-avatar {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    flex: 0 0 auto;
+    border-radius: var(--radius-circle);
+    background: var(--muted);
+    border: var(--border-width) solid var(--border);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-extrabold);
+    color: var(--muted-foreground);
+  }
+
+  .account-facts {
+    display: grid;
+    gap: var(--space-2);
+    margin: var(--space-2) 0 var(--space-4);
+  }
+
+  .account-facts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+    border-bottom: var(--border-width) solid var(--border);
+  }
+
+  .account-facts dt {
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+  }
+
+  .account-facts dd {
+    margin: 0;
+    font-weight: var(--weight-semibold);
+    text-align: right;
+  }
+
+  .account-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .account-text {
+    margin-bottom: var(--space-3);
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+  }
+
+  .account-favorites {
+    margin-top: var(--space-8);
+  }
+
+  .account-section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .account-games {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-4);
+  }
+
+  :global(.account-games .game-card) {
+    width: 100%;
+  }
+</style>
